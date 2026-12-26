@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Storm Renew — Port & Receipt</title>
+  <style>
+    :root { --bg:#0b1110; --card:#121d1a; --fg:#ecfdf5; --muted:#94a3b8; --accent:#10b981; --line:#1f332c; }
+    * { box-sizing:border-box; font-family:system-ui,sans-serif; }
+    body { margin:0; min-height:100vh; background:radial-gradient(circle at top,#132a23,var(--bg)); color:var(--fg); display:grid; place-items:center; padding:16px; }
+    .box { width:100%; max-width:460px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
+    h1 { margin:0 0 6px; font-size:20px; }
+    .sub { color:var(--muted); font-size:13px; margin-bottom:14px; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+    .stat { background:#0d1614; border:1px solid var(--line); border-radius:10px; padding:8px; text-align:center; font-size:12px; }
+    .stat b { display:block; font-size:16px; color:var(--accent); }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+    select, input, button { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:#0c1412; color:var(--fg); font-size:14px; }
+    button { margin-top:12px; background:var(--accent); color:#052e16; font-weight:700; border:none; cursor:pointer; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .rcpt { margin-top:14px; padding:12px; border-radius:12px; background:#0c1412; border:1px dashed var(--accent); font-size:13px; display:none; }
+    .row { display:flex; justify-content:space-between; margin:4px 0; }
+    .msg { margin-top:10px; font-size:13px; color:#a7f3d0; min-height:18px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Storm Renew</h1>
+    <div class="sub">Panel + Port select karo, memo receipt lo, 20 steps pe 12h unsuspend.</div>
+
+    <div class="stats">
+      <div class="stat"><b id="sTotal">-</b>Servers</div>
+      <div class="stat"><b id="sSusp">-</b>Suspended</div>
+      <div class="stat"><b id="sLease">-</b>12h Active</div>
+    </div>
+
+    <label for="panelSelect">Panel</label>
+    <select id="panelSelect"></select>
+
+    <label for="portInput">Server Port (Allocation)</label>
+    <input id="portInput" type="number" min="1024" max="65535" placeholder="e.g. 25565" />
+
+    <button id="startBtn">Generate Receipt & Start</button>
+    <button id="stepBtn" disabled>Complete Ad Step (0 / 20)</button>
+
+    <div id="rcptBox" class="rcpt">
+      <div class="row"><span>Receipt</span><strong id="rId">-</strong></div>
+      <div class="row"><span>Port</span><strong id="rPort">-</strong></div>
+      <div class="row"><span>Status</span><strong id="rStatus">-</strong></div>
+      <div class="row"><span>Timer Ends</span><strong id="rExp">-</strong></div>
+    </div>
+
+    <div id="msg" class="msg"></div>
+  </div>
+
+  <script>
+    const AD_SECRET = 'change-me'; // match server AD_SECRET if needed
+    let state = { token: null, receiptId: null, count: 0, needed: 20 };
+
+    const $ = (id) => document.getElementById(id);
+
+    async function loadPanels() {
+      const r = await fetch('/api/panels', { cache: 'no-store' });
+      const data = await r.json();
+      const nodes = data.nodes?.length ? data.nodes : (data.panels || []).map((p, i) => ({ panelUrl: p, label: `Panel ${i+1}`, enabled: true }));
+      $('panelSelect').innerHTML = nodes.map(n =>
+        `<option value="${n.panelUrl}" ${n.enabled ? '' : 'disabled'}>${n.label || n.panelUrl}${n.enabled ? '' : ' (Off)'}</option>`
+      ).join('');
+    }
+
+    async function loadStats() {
+      try {
+        const r = await fetch('/api/stats', { cache: 'no-store' });
+        const d = await r.json();
+        if (d.ok && d.stats) {
+          $('sTotal').textContent = d.stats.totalServers ?? 0;
+          $('sSusp').textContent = d.stats.suspendedCount ?? 0;
+          $('sLease').textContent = d.stats.activeLeases ?? 0;
+        }
+      } catch {}
+    }
+
+    $('startBtn').onclick = async () => {
+      const panelUrl = $('panelSelect').value;
+      const port = Number($('portInput').value);
+      $('msg').textContent = 'Issuing receipt...';
+      const r = await fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ panelUrl, port }),
+      });
+      const d = await r.json();
+      if (!r.ok) { $('msg').textContent = d.error || 'Failed'; return; }
+
+      state = { token: d.token, receiptId: d.receiptId, count: 0, needed: d.needed || 20 };
+      $('rcptBox').style.display = 'block';
+      $('rId').textContent = d.receiptId;
+      $('rPort').textContent = d.port;
+      $('rStatus').textContent = 'PENDING';
+      $('rExp').textContent = '-';
+      $('stepBtn').disabled = false;
+      $('stepBtn').textContent = `Complete Ad Step (0 / ${state.needed})`;
+      $('msg').textContent = 'Receipt ready. 20 steps complete karo.';
+    };
+
+    $('stepBtn').onclick = async () => {
+      if (!state.token) return;
+      $('stepBtn').disabled = true;
+      const r = await fetch('/api/ad-step', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: state.token, secret: AD_SECRET }),
+      });
+      const d = await r.json();
+      if (!r.ok) { $('msg').textContent = d.error || 'Step failed'; $('stepBtn').disabled = false; return; }
+
+      if (d.unlocked) {
+        $('rStatus').textContent = '12H_ACTIVE';
+        $('rExp').textContent = new Date(d.expiresAt).toLocaleTimeString();
+        $('stepBtn').textContent = 'Unlocked (12h Lease Active)';
+        $('msg').textContent = `Server #${d.serverId} unsuspend ho gaya. 12h baad auto-suspend hoga.`;
+        state.token = null;
+        loadStats();
+      } else {
+        state.count = d.count;
+        $('stepBtn').disabled = false;
+        $('stepBtn').textContent = `Complete Ad Step (${d.count} / ${d.needed})`;
+      }
+    };
+
+    loadPanels();
+    loadStats();
+    setInterval(loadStats, 15000);
+  </script>
+</body>
+</html>
