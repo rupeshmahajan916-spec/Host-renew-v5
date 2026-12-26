@@ -1,71 +1,256 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Storm Renew — Port & Receipt</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Storm Hosting — Server Renewal (+12h)</title>
   <style>
-    :root { --bg:#0b1110; --card:#121d1a; --fg:#ecfdf5; --muted:#94a3b8; --accent:#10b981; --line:#1f332c; }
-    * { box-sizing:border-box; font-family:system-ui,sans-serif; }
-    body { margin:0; min-height:100vh; background:radial-gradient(circle at top,#132a23,var(--bg)); color:var(--fg); display:grid; place-items:center; padding:16px; }
-    .box { width:100%; max-width:460px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
-    h1 { margin:0 0 6px; font-size:20px; }
-    .sub { color:var(--muted); font-size:13px; margin-bottom:14px; }
-    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
-    .stat { background:#0d1614; border:1px solid var(--line); border-radius:10px; padding:8px; text-align:center; font-size:12px; }
-    .stat b { display:block; font-size:16px; color:var(--accent); }
-    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
-    select, input, button { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:#0c1412; color:var(--fg); font-size:14px; }
-    button { margin-top:12px; background:var(--accent); color:#052e16; font-weight:700; border:none; cursor:pointer; }
-    button:disabled { opacity:.5; cursor:not-allowed; }
-    .rcpt { margin-top:14px; padding:12px; border-radius:12px; background:#0c1412; border:1px dashed var(--accent); font-size:13px; display:none; }
-    .row { display:flex; justify-content:space-between; margin:4px 0; }
-    .msg { margin-top:10px; font-size:13px; color:#a7f3d0; min-height:18px; }
+    :root {
+      --bg-1: #04130f; --bg-2: #07261e; --orb-1: rgba(16, 185, 129, 0.34); --orb-2: rgba(52, 211, 153, 0.22);
+      --glass: rgba(10, 34, 27, 0.62); --glass-border: rgba(167, 243, 208, 0.22); --glass-hi: rgba(255, 255, 255, 0.26);
+      --field: rgba(3, 18, 14, 0.72); --text: #ecfdf5; --muted: #a7f3d0; --accent: #10b981; --accent-2: #34d399;
+      --ink: #032219; --ad-bg: rgba(16, 185, 129, 0.12); --warn-bg: rgba(245, 158, 11, 0.18);
+      --warn-border: rgba(245, 158, 11, 0.45); --warn-text: #fde68a;
+    }
+    html[data-theme="light"] {
+      --bg-1: #e6fff5; --bg-2: #c8f7e4; --orb-1: rgba(16, 185, 129, 0.25); --orb-2: rgba(5, 150, 105, 0.18);
+      --glass: rgba(255, 255, 255, 0.72); --glass-border: rgba(6, 95, 70, 0.18); --glass-hi: rgba(255, 255, 255, 0.90);
+      --field: rgba(255, 255, 255, 0.82); --text: #052e22; --muted: #065f46; --accent: #059669; --accent-2: #10b981;
+      --ink: #ffffff; --ad-bg: rgba(5, 150, 105, 0.12); --warn-bg: rgba(217, 119, 6, 0.14);
+      --warn-border: rgba(217, 119, 6, 0.40); --warn-text: #92400e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text);
+      background: radial-gradient(circle at 15% 15%, var(--orb-1), transparent 45%), radial-gradient(circle at 85% 85%, var(--orb-2), transparent 50%), linear-gradient(155deg, var(--bg-1), var(--bg-2));
+      padding: 8px; display: flex; justify-content: center;
+    }
+    .shell { width: 100%; max-width: 620px; min-height: calc(100dvh - 16px); display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .ad-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .ad {
+      min-height: 82px; border-radius: 14px; border: 1px dashed var(--glass-border); background: var(--ad-bg);
+      backdrop-filter: blur(14px); display: grid; place-items: center; text-align: center; font-size: 11px; font-weight: 600;
+      color: var(--muted); padding: 6px; text-decoration: none;
+    }
+    .card {
+      flex: 1; background: var(--glass); backdrop-filter: blur(22px) saturate(165%); border: 1px solid var(--glass-border);
+      border-radius: 24px; padding: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--glass-hi);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-2), var(--accent)); box-shadow: 0 0 14px var(--accent-2); flex-shrink: 0; }
+    h1 { margin: 0; font-size: 19px; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .toggle { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--glass-border); background: var(--field); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .support-banner, .ab-banner { border-radius: 14px; padding: 10px 12px; font-size: 12px; line-height: 1.4; }
+    .support-banner { background: var(--field); border: 1px solid var(--glass-border); color: var(--muted); }
+    .ab-banner { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .stat { background: var(--field); border: 1px solid var(--glass-border); border-radius: 14px; padding: 10px 8px; text-align: center; }
+    .stat-label { font-size: 10px; text-transform: uppercase; color: var(--muted); }
+    .stat-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .content-area { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+    select, input, button.primary, button.secondary, button.warn { width: 100%; padding: 13px 14px; border-radius: 14px; font-size: 14px; outline: none; }
+    select, input { background: var(--field); color: var(--text); border: 1px solid var(--glass-border); }
+    button.primary { border: 1px solid rgba(255, 255, 255, 0.24); background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--ink); font-weight: 700; cursor: pointer; }
+    button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); font-weight: 700; cursor: pointer; }
+    button.secondary { background: var(--field); color: var(--muted); border: 1px solid var(--glass-border); font-weight: 600; cursor: pointer; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .hidden { display: none !important; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .meter-head, .session-meta, .rcpt-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+    .bar-wrap { height: 12px; border-radius: 999px; background: var(--field); border: 1px solid var(--glass-border); overflow: hidden; }
+    .bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s ease; }
+    .session-meta, .rcpt-box, .status { background: var(--field); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px 12px; }
+    .rcpt-box { border-style: dashed; display: flex; flex-direction: column; gap: 4px; }
+    .status { font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .pop-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(2, 12, 9, 0.78); backdrop-filter: blur(12px); display: grid; place-items: center; padding: 16px; }
+    .pop-card { width: 100%; max-width: 420px; background: var(--glass); border: 1px solid var(--glass-border); border-radius: 22px; padding: 18px; }
+    .pop-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .pop-body { min-height: 220px; border-radius: 14px; border: 1px dashed var(--glass-border); background: var(--field); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; text-align: center; font-size: 13px; color: var(--muted); padding: 14px; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h1>Storm Renew</h1>
-    <div class="sub">Panel + Port select karo, memo receipt lo, 20 steps pe 12h unsuspend.</div>
-
-    <div class="stats">
-      <div class="stat"><b id="sTotal">-</b>Servers</div>
-      <div class="stat"><b id="sSusp">-</b>Suspended</div>
-      <div class="stat"><b id="sLease">-</b>12h Active</div>
+  <div class="shell">
+    <div class="ad-row">
+      <a class="ad" href="https://asiafilm.org/4/35e141845fb3437660b1a46e23c93f6f" target="_blank" rel="noopener noreferrer">Sponsor 1</a>
+      <a class="ad" href="https://asiafilm.org/4/bac94467804b2b9eae9cff12d844e499" target="_blank" rel="noopener noreferrer">Sponsor 2</a>
+      <a class="ad" href="https://asiafilm.org/4/5af658d6954fd09ef4a4ef3b4d5e9196" target="_blank" rel="noopener noreferrer">Sponsor 3</a>
+      <a class="ad" href="https://asiafilm.org/4/35e141845fb3437660b1a46e23c93f6f" target="_blank" rel="noopener noreferrer">Sponsor 4</a>
     </div>
 
-    <label for="panelSelect">Panel</label>
-    <select id="panelSelect"></select>
+    <main class="card">
+      <div class="top">
+        <div class="brand">
+          <span class="dot"></span>
+          <div>
+            <h1>Storm Hosting</h1>
+            <div class="sub">Server Renewal (+12h)</div>
+          </div>
+        </div>
+        <button id="themeBtn" class="toggle" type="button">Light Mode</button>
+      </div>
 
-    <label for="portInput">Server Port (Allocation)</label>
-    <input id="portInput" type="number" min="1024" max="65535" placeholder="e.g. 25565" />
+      <div class="support-banner">
+        <strong>Support Free Hosting:</strong> Ads fund server infrastructure so you do not pay out of pocket. Disable ad blockers to keep renewals running.
+      </div>
 
-    <button id="startBtn">Generate Receipt & Start</button>
-    <button id="stepBtn" disabled>Complete Ad Step (0 / 20)</button>
+      <div id="abBanner" class="ab-banner hidden">
+        <strong>Ad Blocker / Popup Blocked Detected:</strong> Allow popups or disable ad blocker, then click <strong>Open Sponsor Ad</strong>.
+      </div>
 
-    <div id="rcptBox" class="rcpt">
-      <div class="row"><span>Receipt</span><strong id="rId">-</strong></div>
-      <div class="row"><span>Port</span><strong id="rPort">-</strong></div>
-      <div class="row"><span>Status</span><strong id="rStatus">-</strong></div>
-      <div class="row"><span>Timer Ends</span><strong id="rExp">-</strong></div>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-label">Suspended</div><div id="leftStat" class="stat-val">-</div></div>
+        <div class="stat"><div class="stat-label">Active Leases</div><div id="leaseStat" class="stat-val">-</div></div>
+        <div class="stat"><div class="stat-label">Reward</div><div class="stat-val">+12h</div></div>
+      </div>
+
+      <div class="content-area">
+        <button id="renewBtn" class="primary" type="button">Renew Server</button>
+
+        <div id="formBox" class="stack hidden">
+          <select id="panelSelect"><option value="">Select Panel URL</option></select>
+          <input id="serverInput" placeholder="Enter Server Port (e.g. 25565) or IP:Port" />
+          <button id="startBtn" class="primary" type="button">Generate Receipt & Start (20 Ads)</button>
+        </div>
+
+        <div id="stepBox" class="stack hidden">
+          <div class="session-meta">
+            <span id="metaTarget">Port: -</span>
+            <span id="metaMode">Mode: Live</span>
+          </div>
+          <div class="rcpt-box">
+            <div class="rcpt-row"><span>Receipt</span><strong id="rId">-</strong></div>
+            <div class="rcpt-row"><span>Status</span><strong id="rStatus">PENDING</strong></div>
+            <div class="rcpt-row"><span>Expires</span><strong id="rExp">-</strong></div>
+          </div>
+          <div class="meter-head"><span>Progress (+1 per verified ad)</span><span id="counter">0 / 20</span></div>
+          <div class="bar-wrap"><div id="bar" class="bar"></div></div>
+          <button id="openBtn" class="primary" type="button">1. Open Sponsor Ad (5s)</button>
+          <button id="verifyBtn" class="primary" type="button" disabled>2. Verify Step (+1)</button>
+          <div class="row-2">
+            <button id="stuckBtn" class="warn" type="button">Stuck (+1 Quota)</button>
+            <button id="resetBtn" class="secondary" type="button">Change Server</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="status" class="status">Press "Renew Server", select a panel, and enter your server port to generate a memo receipt.</div>
+    </main>
+
+    <div class="ad-row">
+      <a class="ad" href="https://asiafilm.org/4/bac94467804b2b9eae9cff12d844e499" target="_blank" rel="noopener noreferrer">Sponsor 5</a>
+      <a class="ad" href="https://asiafilm.org/4/5af658d6954fd09ef4a4ef3b4d5e9196" target="_blank" rel="noopener noreferrer">Sponsor 6</a>
+      <a class="ad" href="https://asiafilm.org/4/35e141845fb3437660b1a46e23c93f6f" target="_blank" rel="noopener noreferrer">Sponsor 7</a>
+      <a class="ad" href="https://asiafilm.org/4/bac94467804b2b9eae9cff12d844e499" target="_blank" rel="noopener noreferrer">Sponsor 8</a>
     </div>
-
-    <div id="msg" class="msg"></div>
   </div>
 
-  <script>
-    const AD_SECRET = 'change-me'; // match server AD_SECRET if needed
-    let state = { token: null, receiptId: null, count: 0, needed: 20 };
+  <div id="popAdOverlay" class="pop-overlay hidden">
+    <div class="pop-card">
+      <div class="pop-top">
+        <strong>Sponsored Support Ad</strong>
+        <button id="popCloseBtn" class="toggle" type="button" disabled>Close (5s)</button>
+      </div>
+      <div class="pop-body">
+        <div>Support this host by visiting our sponsor before continuing.</div>
+        <a id="popSponsorLink" class="ad" style="width:100%;min-height:54px;" href="https://asiafilm.org/4/5af658d6954fd09ef4a4ef3b4d5e9196" target="_blank" rel="noopener noreferrer">Open Sponsor Link</a>
+      </div>
+    </div>
+  </div>
 
+  <div class="adsbox ad-banner" style="position:absolute;left:-9999px;width:1px;height:1px;" aria-hidden="true"></div>
+
+  <script>
+    const AD_URLS = [
+      'https://asiafilm.org/4/35e141845fb3437660b1a46e23c93f6f',
+      'https://asiafilm.org/4/bac94467804b2b9eae9cff12d844e499',
+      'https://asiafilm.org/4/5af658d6954fd09ef4a4ef3b4d5e9196',
+    ];
+    const MIN_RETURN_MS = 5000, TOTAL_STEPS = 20, AD_EVERY_N_CLICKS = 3, AD_SECRET = 'change-me';
     const $ = (id) => document.getElementById(id);
 
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('storm_theme', theme);
+      $('themeBtn').textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+    }
+    setTheme(localStorage.getItem('storm_theme') || 'dark');
+    $('themeBtn').onclick = () => setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+
+    function detectAdBlocker() {
+      const bait = document.querySelector('.adsbox');
+      if (!bait) return false;
+      const st = window.getComputedStyle(bait);
+      return st.display === 'none' || st.visibility === 'hidden' || bait.offsetHeight === 0;
+    }
+    if (detectAdBlocker()) $('abBanner').classList.remove('hidden');
+
+    let actionClicks = Number(localStorage.getItem('storm_action_clicks') || 0);
+    let adCursor = 0, pendingAction = null, modalTimer = null;
+    let token = null, receiptId = null, port = 0, count = 0, openedAt = 0, waiting = false;
+    let cooldownInterval = null, cooldownTimeout = null;
+
+    const nextAdUrl = () => AD_URLS[(adCursor++) % AD_URLS.length];
+    const clearTimers = () => { clearInterval(cooldownInterval); clearTimeout(cooldownTimeout); cooldownInterval = cooldownTimeout = null; };
+    const parsePort = (raw) => {
+      const m = String(raw || '').trim().match(/(\d{4,5})$/);
+      const p = m ? Number(m[1]) : NaN;
+      return Number.isInteger(p) && p >= 1024 && p <= 65535 ? p : null;
+    };
+
+    function updateProgress(v) {
+      count = Math.min(TOTAL_STEPS, Math.max(0, v));
+      $('bar').style.width = `${(count / TOTAL_STEPS) * 100}%`;
+      $('counter').textContent = `${count} / ${TOTAL_STEPS}`;
+    }
+
+    function showInterstitialAd(onDone) {
+      clearInterval(modalTimer);
+      $('popSponsorLink').href = nextAdUrl();
+      pendingAction = onDone;
+      $('popAdOverlay').classList.remove('hidden');
+      let s = 5;
+      $('popCloseBtn').disabled = true;
+      $('popCloseBtn').textContent = `Close (${s}s)`;
+      modalTimer = setInterval(() => {
+        s -= 1;
+        if (s <= 0) { clearInterval(modalTimer); $('popCloseBtn').disabled = false; $('popCloseBtn').textContent = 'Close Ad'; }
+        else $('popCloseBtn').textContent = `Close (${s}s)`;
+      }, 1000);
+    }
+
+    function runWithEveryThirdAd(cb) {
+      actionClicks += 1;
+      localStorage.setItem('storm_action_clicks', String(actionClicks));
+      actionClicks % AD_EVERY_N_CLICKS === 0 ? showInterstitialAd(cb) : cb();
+    }
+
+    $('popCloseBtn').onclick = () => {
+      if ($('popCloseBtn').disabled) return;
+      $('popAdOverlay').classList.add('hidden');
+      const next = pendingAction; pendingAction = null;
+      if (typeof next === 'function') next();
+    };
+
+    $('renewBtn').onclick = () => runWithEveryThirdAd(() => {
+      $('renewBtn').classList.add('hidden');
+      $('formBox').classList.remove('hidden');
+      $('status').textContent = 'Select a panel and enter your server port (e.g. 25565).';
+    });
+
     async function loadPanels() {
-      const r = await fetch('/api/panels', { cache: 'no-store' });
-      const data = await r.json();
-      const nodes = data.nodes?.length ? data.nodes : (data.panels || []).map((p, i) => ({ panelUrl: p, label: `Panel ${i+1}`, enabled: true }));
-      $('panelSelect').innerHTML = nodes.map(n =>
-        `<option value="${n.panelUrl}" ${n.enabled ? '' : 'disabled'}>${n.label || n.panelUrl}${n.enabled ? '' : ' (Off)'}</option>`
-      ).join('');
+      try {
+        const r = await fetch('/api/panels', { cache: 'no-store' });
+        if (!r.ok) return;
+        const d = await r.json();
+        const nodes = d.nodes?.length ? d.nodes : (d.panels || []).map((p, i) => ({ panelUrl: p, label: `Panel ${i + 1}`, enabled: true }));
+        $('panelSelect').innerHTML = '<option value="">Select Panel URL</option>' + nodes.map(n =>
+          `<option value="${n.panelUrl}" ${n.enabled ? '' : 'disabled'}>${n.label || n.panelUrl}${n.enabled ? '' : ' (Off)'}</option>`
+        ).join('');
+      } catch {}
     }
 
     async function loadStats() {
@@ -73,64 +258,99 @@
         const r = await fetch('/api/stats', { cache: 'no-store' });
         const d = await r.json();
         if (d.ok && d.stats) {
-          $('sTotal').textContent = d.stats.totalServers ?? 0;
-          $('sSusp').textContent = d.stats.suspendedCount ?? 0;
-          $('sLease').textContent = d.stats.activeLeases ?? 0;
+          $('leftStat').textContent = String(d.stats.suspendedCount ?? 0);
+          $('leaseStat').textContent = String(d.stats.activeLeases ?? 0);
         }
       } catch {}
     }
 
     $('startBtn').onclick = async () => {
       const panelUrl = $('panelSelect').value;
-      const port = Number($('portInput').value);
-      $('msg').textContent = 'Issuing receipt...';
+      const parsedPort = parsePort($('serverInput').value);
+      if (!panelUrl) { $('status').textContent = 'Please select a panel URL first.'; return; }
+      if (!parsedPort) { $('status').textContent = 'Enter a valid server port (1024-65535).'; return; }
+
       const r = await fetch('/api/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ panelUrl, port }),
+        body: JSON.stringify({ panelUrl, port: parsedPort }),
       });
       const d = await r.json();
-      if (!r.ok) { $('msg').textContent = d.error || 'Failed'; return; }
+      if (!r.ok) { $('status').textContent = d.error || 'Start failed.'; return; }
 
-      state = { token: d.token, receiptId: d.receiptId, count: 0, needed: d.needed || 20 };
-      $('rcptBox').style.display = 'block';
-      $('rId').textContent = d.receiptId;
-      $('rPort').textContent = d.port;
+      token = d.token; receiptId = d.receiptId; port = d.port;
+      updateProgress(0);
+      $('rId').textContent = receiptId;
       $('rStatus').textContent = 'PENDING';
       $('rExp').textContent = '-';
-      $('stepBtn').disabled = false;
-      $('stepBtn').textContent = `Complete Ad Step (0 / ${state.needed})`;
-      $('msg').textContent = 'Receipt ready. 20 steps complete karo.';
+      $('metaTarget').textContent = `Port: ${port}`;
+      $('formBox').classList.add('hidden');
+      $('stepBox').classList.remove('hidden');
+      $('openBtn').disabled = false;
+      $('verifyBtn').disabled = true;
+      $('status').textContent = `Receipt ${receiptId} issued. Complete 20 sponsor steps.`;
     };
 
-    $('stepBtn').onclick = async () => {
-      if (!state.token) return;
-      $('stepBtn').disabled = true;
+    function unlockVerify() {
+      if (!waiting) return;
+      waiting = false; clearTimers();
+      $('verifyBtn').disabled = false;
+      $('verifyBtn').textContent = '2. Verify Step (+1)';
+      $('status').textContent = '5 seconds complete. Click "Verify Step (+1)".';
+    }
+
+    $('openBtn').onclick = () => {
+      const win = window.open(nextAdUrl(), '_blank', 'noopener,noreferrer');
+      if (!win || detectAdBlocker()) $('abBanner').classList.remove('hidden');
+      clearTimers(); openedAt = Date.now(); waiting = true;
+      $('openBtn').disabled = true; $('verifyBtn').disabled = true;
+      let s = 5; $('verifyBtn').textContent = `2. Waiting (${s}s)...`;
+      cooldownInterval = setInterval(() => {
+        const left = Math.max(0, Math.ceil((MIN_RETURN_MS - (Date.now() - openedAt)) / 1000));
+        if (Date.now() - openedAt >= MIN_RETURN_MS) unlockVerify();
+        else $('verifyBtn').textContent = `2. Waiting (${left}s)...`;
+      }, 200);
+      cooldownTimeout = setTimeout(unlockVerify, MIN_RETURN_MS + 100);
+    };
+
+    $('verifyBtn').onclick = async () => {
+      if (waiting || !openedAt || Date.now() - openedAt < MIN_RETURN_MS) return;
       const r = await fetch('/api/ad-step', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: state.token, secret: AD_SECRET }),
+        body: JSON.stringify({ token, secret: AD_SECRET }),
       });
       const d = await r.json();
-      if (!r.ok) { $('msg').textContent = d.error || 'Step failed'; $('stepBtn').disabled = false; return; }
+      if (!r.ok) { $('status').textContent = d.error || 'Verification failed.'; return; }
 
+      updateProgress(d.unlocked ? TOTAL_STEPS : d.count);
+      $('verifyBtn').disabled = true; $('verifyBtn').textContent = '2. Verify Step (+1)'; openedAt = 0;
       if (d.unlocked) {
+        $('openBtn').disabled = true;
         $('rStatus').textContent = '12H_ACTIVE';
         $('rExp').textContent = new Date(d.expiresAt).toLocaleTimeString();
-        $('stepBtn').textContent = 'Unlocked (12h Lease Active)';
-        $('msg').textContent = `Server #${d.serverId} unsuspend ho gaya. 12h baad auto-suspend hoga.`;
-        state.token = null;
+        $('status').textContent = `Receipt ${d.receiptId} used — server #${d.serverId} unsuspended (+12h).`;
         loadStats();
       } else {
-        state.count = d.count;
-        $('stepBtn').disabled = false;
-        $('stepBtn').textContent = `Complete Ad Step (${d.count} / ${d.needed})`;
+        $('openBtn').disabled = false;
+        $('status').textContent = `Step ${count}/${TOTAL_STEPS} verified.`;
       }
     };
 
-    loadPanels();
-    loadStats();
-    setInterval(loadStats, 15000);
+    $('stuckBtn').onclick = () => {
+      clearTimers(); waiting = false; openedAt = 0;
+      if (count > 0) updateProgress(count - 1);
+      $('verifyBtn').disabled = true; $('openBtn').disabled = false;
+      $('status').textContent = `Quota adjusted (${count}/${TOTAL_STEPS}). Watch sponsor ad again.`;
+    };
+
+    $('resetBtn').onclick = () => {
+      clearTimers(); waiting = false; openedAt = 0; token = receiptId = null; port = 0;
+      $('stepBox').classList.add('hidden'); $('formBox').classList.add('hidden'); $('renewBtn').classList.remove('hidden');
+      updateProgress(0); $('status').textContent = 'Session reset.';
+    };
+
+    loadPanels(); loadStats(); setInterval(loadStats, 15000);
   </script>
 </body>
 </html>
